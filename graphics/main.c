@@ -14,7 +14,7 @@ void displayObject(SDL_Renderer *renderer, struct Object *obj, struct Object *ca
     SDL_RenderClear(renderer);
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
     
-    struct Mesh *objSurf = &obj->surface;
+    struct Mesh *objSurf = obj->surface;
     struct Triangle triangle;
     struct Point3D p1, p2, p3;
     struct Matrix4x4 pMatrix = createPersProjMatrix((float)SCREEN_WIDTH/SCREEN_HEIGHT, 
@@ -25,9 +25,10 @@ void displayObject(SDL_Renderer *renderer, struct Object *obj, struct Object *ca
 
     struct Vector3D normal, normalInView, viewVector;
 
-    for (int i=0; i<objSurf->n; i++) {
-        
-        triangle = *objSurf->triangles[i];
+    for (int i=0; i<objSurf->triangle_count; i++) {
+        triangle.p1 = &objSurf->vertices[objSurf->indices[i][0]];
+        triangle.p2 = &objSurf->vertices[objSurf->indices[i][1]];
+        triangle.p3 = &objSurf->vertices[objSurf->indices[i][2]];
         struct Point3D tmp;
         
         normal = getNormal(&triangle, 1);
@@ -51,7 +52,12 @@ void displayObject(SDL_Renderer *renderer, struct Object *obj, struct Object *ca
         SDL_RenderDrawLine(renderer, p1.x, p1.y, p2.x, p2.y);
         SDL_RenderDrawLine(renderer, p3.x, p3.y, p2.x, p2.y);
         SDL_RenderDrawLine(renderer, p1.x, p1.y, p3.x, p3.y);
-    }
+    /*SDL_RenderPresent(renderer);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_Delay(500);
+    SDL_RenderClear(renderer);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    */}
 
     SDL_RenderPresent(renderer);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -60,6 +66,7 @@ void displayObject(SDL_Renderer *renderer, struct Object *obj, struct Object *ca
 
 int main()
 {
+    printf("1\n");
     struct Object world;
     struct Object camera = {&world, (struct Vector3D) {0, 0, 0},
                             {
@@ -67,6 +74,7 @@ int main()
                             (struct Vector3D) {0, 1, 0},
                             (struct Vector3D) {0, 0, -1}
                             } };
+    printf("1\n");
     struct Object obj = {
         &world,
         (struct Vector3D) {0, 0, 6},
@@ -75,8 +83,9 @@ int main()
         (struct Vector3D) {0, 1, 0},
         (struct Vector3D) {0, 0, 1}
         },
-        createSphere(3, 10)
+        sphereSurface(7, 3)
     };
+    printf("2\n");
 /*
     struct Object obj2 = obj;
     obj2.parent = &obj;
@@ -103,7 +112,7 @@ int main()
     SDL_Renderer *renderer = SDL_CreateRenderer(window, -1, 0);
 
     for (int i=0; i<10000; i++) {
-    transformObject(&obj, &R);
+    transformObject(&obj, &Ry);
 
     displayObject(renderer, &obj, &camera);
     //displayObject(renderer, &obj2, &camera);
@@ -111,6 +120,7 @@ int main()
     //displayMatrix(&R);
     }
     SDL_Delay(2000);
+    deleteMesh(obj.surface);
     return 0;
 }
 int foo()

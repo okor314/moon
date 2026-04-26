@@ -3,8 +3,12 @@
 #include <math.h>
 #include "objects.h"
 #include "matrix.h"
+#include <string.h>
 
 #define ABS(x) ((x) >= 0) ? (x) : -(x)
+#define DOWN(x) (x)
+#define UP(x) ((x) + 4)
+#define CYCLE(idx, start, end) ((idx) >= end ) ? (start) + (idx) - (end) : (idx)
 
 struct Matrix4x4 getObjToParentMatrix(struct Object *obj)
 {
@@ -101,179 +105,154 @@ void transformObject(struct Object *obj, struct Matrix4x4 *M)
    obj->position.z = result.data[2][3]; 
 }
 
-struct Mesh createSquare(float a)
+struct Mesh *squareSurface(float a)
 {
-    struct Mesh square;
-    square.n = 2;
-    square.triangles = (struct Triangle **) malloc(2*sizeof(struct Triangle *));
+    struct Mesh *square = malloc(sizeof(struct Mesh));
+    square->vertex_count = 4;
+    square->triangle_count = 4;
+    
+    square->vertices = malloc(sizeof(struct Point3D) * square->vertex_count);
+    square->indices = malloc(sizeof(int[3]) * square->triangle_count);
 
-    struct Point3D *p1 = malloc(sizeof(struct Point3D));
-    struct Point3D *p2 = malloc(sizeof(struct Point3D));
-    struct Point3D *p3 = malloc(sizeof(struct Point3D));
-    struct Point3D *p4 = malloc(sizeof(struct Point3D));
+    square->vertices[0] = (struct Point3D) {a/2, a/2, 0};
+    square->vertices[1] = (struct Point3D) {-a/2, a/2, 0};
+    square->vertices[2] = (struct Point3D) {-a/2, -a/2, 0};
+    square->vertices[3] = (struct Point3D) {a/2, -a/2, 0};
 
-    *p1 = (struct Point3D) {a/2, a/2, 0};
-    *p2 = (struct Point3D) {-a/2, a/2, 0};
-    *p3 = (struct Point3D) {-a/2, -a/2, 0};
-    *p4 = (struct Point3D) {a/2, -a/2, 0};
-
-    struct Triangle *tr1 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr2 = malloc(sizeof(struct Triangle));
-
-    *tr1 = (struct Triangle) {p1, p2, p4};
-    *tr2 = (struct Triangle) {p2, p3, p4};
-
-    square.triangles[0] = tr1;
-    square.triangles[1] = tr2;
+    int indices[4][3] = {
+                        {0, 1, 2}, 
+                        {2, 3, 0},
+                        {2, 1, 0}, 
+                        {0, 3, 2}
+    };
+    
+            
+    
+    memcpy(square->indices, indices, sizeof(int[3])*square->triangle_count);
 
     return square;
 }
 
-struct Mesh createCube(float a)
+struct Mesh *cubeSurface(float a)
 {
-    struct Mesh cube;
-    cube.n = 12;
-    cube.triangles = (struct Triangle **) malloc(cube.n*sizeof(struct Triangle *));
+    struct Mesh *cube = malloc(sizeof(struct Mesh));
+    cube->vertex_count = 8;
+    cube->triangle_count = 12; 
     
-    // prefixes d-down, u-up faces of cube
-    struct Point3D *pd1 = malloc(sizeof(struct Point3D));
-    struct Point3D *pd2 = malloc(sizeof(struct Point3D));
-    struct Point3D *pd3 = malloc(sizeof(struct Point3D));
-    struct Point3D *pd4 = malloc(sizeof(struct Point3D));
-    struct Point3D *pu1 = malloc(sizeof(struct Point3D));
-    struct Point3D *pu2 = malloc(sizeof(struct Point3D));
-    struct Point3D *pu3 = malloc(sizeof(struct Point3D));
-    struct Point3D *pu4 = malloc(sizeof(struct Point3D));
-
-    *pd1 = (struct Point3D) {a/2, a/2, -a/2};
-    *pd2 = (struct Point3D) {-a/2, a/2, -a/2};
-    *pd3 = (struct Point3D) {-a/2, -a/2, -a/2};
-    *pd4 = (struct Point3D) {a/2, -a/2, -a/2};
-    *pu1 = (struct Point3D) {a/2, a/2, a/2};
-    *pu2 = (struct Point3D) {-a/2, a/2, a/2};
-    *pu3 = (struct Point3D) {-a/2, -a/2, a/2};
-    *pu4 = (struct Point3D) {a/2, -a/2, a/2};
-
-    struct Triangle *tr1 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr2 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr3 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr4 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr5 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr6 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr7 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr8 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr9 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr10 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr11 = malloc(sizeof(struct Triangle));
-    struct Triangle *tr12 = malloc(sizeof(struct Triangle));
+    cube->vertices = malloc(sizeof(struct Point3D) * cube->vertex_count);
+    cube->indices = malloc(sizeof(int[3]) * cube->triangle_count);
     
+
+    cube->vertices[0] = (struct Point3D) {a/2, a/2, -a/2};
+    cube->vertices[1] = (struct Point3D) {-a/2, a/2, -a/2};
+    cube->vertices[2] = (struct Point3D) {-a/2, -a/2, -a/2};
+    cube->vertices[3] = (struct Point3D) {a/2, -a/2, -a/2};
+    cube->vertices[4] = (struct Point3D) {a/2, a/2, a/2};
+    cube->vertices[5] = (struct Point3D) {-a/2, a/2, a/2};
+    cube->vertices[6] = (struct Point3D) {-a/2, -a/2, a/2};
+    cube->vertices[7] = (struct Point3D) {a/2, -a/2, a/2};
+
+    int indices[12][3] = {
     // bottom face
-    *tr1 = (struct Triangle) {pd1, pd4, pd3};
-    *tr2 = (struct Triangle) {pd3, pd2, pd1};
-    
+        {DOWN(0), DOWN(3), DOWN(2)},
+        {DOWN(2), DOWN(1), DOWN(0)},
     // side faces
-    *tr3 = (struct Triangle) {pu4, pu3, pd3};
-    *tr4 = (struct Triangle) {pd3, pd4, pu4};
-    
-    *tr5 = (struct Triangle) {pu3, pu2, pd2};
-    *tr6 = (struct Triangle) {pd2, pd3, pu3};
-    
-    *tr7 = (struct Triangle) {pu2, pu1, pd1};
-    *tr8 = (struct Triangle) {pd1, pd2, pu2};
-    
-    *tr9 = (struct Triangle) {pu1, pu4, pd4};
-    *tr10 = (struct Triangle) {pd4, pd1, pu1};
-    
-    // top face
-    *tr11 = (struct Triangle) {pu1, pu2, pu3};
-    *tr12 = (struct Triangle) {pu3, pu4, pu1};
+        {UP(3), UP(2), DOWN(2)},
+        {DOWN(2), DOWN(3), UP(3)},
 
-    cube.triangles[0] = tr1;
-    cube.triangles[1] = tr2;
-    cube.triangles[2] = tr3;
-    cube.triangles[3] = tr4;
-    cube.triangles[4] = tr5;
-    cube.triangles[5] = tr6;
-    cube.triangles[6] = tr7;
-    cube.triangles[7] = tr8;
-    cube.triangles[8] = tr9;
-    cube.triangles[9] = tr10;
-    cube.triangles[10] = tr11;
-    cube.triangles[11] = tr12;
+        {UP(2), UP(1), DOWN(1)},
+        {DOWN(1), DOWN(2), UP(2)},
+
+        {UP(1), UP(0), DOWN(0)},
+        {DOWN(0), DOWN(1), UP(1)},
+
+        {UP(0), UP(3), DOWN(3)},
+        {DOWN(3), DOWN(0), UP(0)},
+
+    // top face
+        {UP(0), UP(1), UP(2)},
+        {UP(2), UP(3), UP(0)}
+    }; 
+
+    memcpy(cube->indices, indices, sizeof(int[3])*12);
 
     return cube;
 }
 
-struct Mesh createSphere(float r, int n)
+struct Mesh *sphereSurface(float r, int n)
 {
     r = ABS(r);
-    struct Mesh sphere;
-    sphere.n = 4*n*(n+1);
-    sphere.triangles = (struct Triangle **) malloc(sphere.n*sizeof(struct Triangle *));
+    struct Mesh *sphere = malloc(sizeof(struct Mesh));
+    sphere->vertex_count = 2*n*(n-1) + 2;
+    sphere->triangle_count = 4*n*(n-1);
     
+    sphere->vertices = malloc(sizeof(struct Point3D) * sphere->vertex_count);
+    sphere->indices = malloc(sizeof(int[3]) * sphere->triangle_count);
+
+    int pointCounter = 0;
     int triCounter = 0;
+    int lcap = 2 * n;   // layer capacity
 
-    struct Point3D *upPole = malloc(sizeof(struct Point3D));
-    struct Point3D *downPole = malloc(sizeof(struct Point3D));
-
-    *upPole = (struct Point3D) {0, 0, r}; 
-    *downPole = (struct Point3D) {0, 0, -r};
     float theta = 0.0f;
     float phi = 0.0f;
-    float dtheta = PI / (n+1);
+    float dtheta = PI / n;
 
-    struct Point3D *prevLayer[2*n+3];
-    struct Point3D *currLayer[2*n+3];
+    // top pole
+    sphere->vertices[0] = (struct Point3D) {0, 0, r};
     
-    for (int j=0; j<2*n+3; j++) {
-        currLayer[j] = upPole;
-    }
-
-    for (int i=1; i<n+2; i++) {
+    // populating vertex array
+    for (int i=1; i<n; i++) {
         theta += dtheta;
         phi = 0.0f;
-        for (int j=0; j<2*n+3; j++) {
-            prevLayer[j] = currLayer[j];
-            if (i == n+1) {
-                currLayer[j] = downPole;
-                continue;
-            }
-        }
-            
-        for (int j=0; j<2*n+2; j++) {
-            currLayer[j] = (struct Point3D *) malloc(sizeof(struct Point3D));
-            currLayer[j]->x = r*cos(phi)*sin(theta);
-            currLayer[j]->y = r*sin(phi)*sin(theta);
-            currLayer[j]->z = r*cos(theta);
-
+        for (int j=0; j<lcap; j++) {
+            sphere->vertices[++pointCounter] = (struct Point3D) {r*cos(phi)*sin(theta),
+                                                                 r*sin(phi)*sin(theta),
+                                                                 r*cos(theta)
+                                                                };
             phi += dtheta;
         }
-        currLayer[2*n+2] = currLayer[0];
-        
-        for (int j=0; j<2*n+2; j++) {
-            struct Triangle *tr;
-            if (i == 1) {
-                    tr = (struct Triangle *) malloc(sizeof(struct Triangle));
-                    *tr = (struct Triangle) {currLayer[j+1], currLayer[j], prevLayer[j]};
-                    sphere.triangles[triCounter++] = tr;        
+    }
+
+    // down pole
+    sphere->vertices[++pointCounter] = (struct Point3D) {0, 0, -r};
+
+    // triangles
+    for (int i=1, start=1, end=1+lcap; i<n+1; i++, start+=lcap,  end+=lcap) {
+        for (int j=start; j<end; j++, triCounter++) {
+             if (i == 1) {
+                sphere->indices[triCounter][0] = CYCLE(j, start, end);
+                sphere->indices[triCounter][1] = CYCLE(j+1, start, end);
+                sphere->indices[triCounter][2] = 0;
             }
-            else if (i == n+1) {
-                    tr = (struct Triangle *) malloc(sizeof(struct Triangle)); 
-                    *tr = (struct Triangle) {currLayer[j+1], prevLayer[j], prevLayer[j+1]};
-                    sphere.triangles[triCounter++] = tr;        
+            else if (i == n) {
+                sphere->indices[triCounter][0] = pointCounter;
+                sphere->indices[triCounter][1] = CYCLE(j, start-lcap, end-lcap);
+                sphere->indices[triCounter][2] = CYCLE(j-1, start-lcap, end-lcap);
             }
             else {
-                    tr = (struct Triangle *) malloc(sizeof(struct Triangle));
-                    *tr = (struct Triangle) {currLayer[j+1], currLayer[j], prevLayer[j]};
-                    sphere.triangles[triCounter++] = tr;   
-
-                    tr = (struct Triangle *) malloc(sizeof(struct Triangle));
-                    *tr = (struct Triangle) {currLayer[j+1], prevLayer[j], prevLayer[j+1]};
-                    sphere.triangles[triCounter++] = tr;        
+                sphere->indices[triCounter][0] = CYCLE(j, start, end);
+                sphere->indices[triCounter][1] = CYCLE(j+1, start, end);
+                sphere->indices[triCounter][2] = CYCLE(j-lcap, start-lcap, end-lcap);
+                triCounter++;
+                sphere->indices[triCounter][0] = CYCLE(j-lcap, start-lcap, end-lcap);
+                sphere->indices[triCounter][1] = CYCLE(j+1, start, end);
+                sphere->indices[triCounter][2] = CYCLE(j+1-lcap, start-lcap, end-lcap);
             }
+
         }
+    
     }
+
+
 
     return sphere;
 }
 
+void deleteMesh(struct Mesh *p) 
+{
+    if (p != NULL) {
+    free(p->vertices);
+    free(p->indices);
+    free(p);
+    }
+}
